@@ -2,11 +2,26 @@ import streamlit as st
 import pandas as pd
 import matplotlib.pyplot as plt
 
+# ---------------------------------------------------------
+# Streamlit App: Circular Construction Simulation Model
+# Purpose: To simulate material flows, CO₂ emissions, 
+# and resource savings for Ireland's construction sector 
+# under different recycling, reuse, and RCA scenarios.
+# ---------------------------------------------------------
+
 st.set_page_config(layout="wide")
 st.title("Circular Construction Simulation Model (Ireland)")
 st.markdown("Adjust parameters below to simulate material reuse, CO₂ impact, and policy scenarios.")
 
-# --- INPUTS ---
+# ---------------------------------------------------------
+# SECTION 1: USER INPUT PARAMETERS
+# Sliders and number inputs allow the user to define:
+#   - Concrete recycling percentage
+#   - Soil reuse percentage
+#   - Maximum RCA (Recycled Concrete Aggregate) permitted
+#   - Annual housing construction and demolition rates
+# These values will feed into the simulation model.
+# ---------------------------------------------------------
 st.header("Input Parameters")
 
 concrete_recycle_percent = st.slider("Concrete Recycle Percent", 0.0, 1.0, 0.3, 0.05)
@@ -16,7 +31,14 @@ max_rca_permitted = st.slider("Max RCA Permitted", 0.0, 1.0, 0.3, 0.05)
 houses_built_per_year = st.number_input("Houses Built Per Year", value=25000)
 houses_demolished_per_year = st.number_input("Houses Demolished Per Year", value=1500)
 
-# --- CONSTANTS ---
+# ---------------------------------------------------------
+# SECTION 2: MODEL CONSTANTS
+# Fixed values that represent:
+#   - Material requirements per house (concrete & soil)
+#   - Emission factors for cement, aggregates, transport,
+#     waste processing, and soil
+# These serve as baseline assumptions for calculations.
+# ---------------------------------------------------------
 concrete_per_house = 50
 concrete_per_deconstructed_house = 45
 soil_per_deconstructed_house = 15
@@ -28,7 +50,15 @@ emission_transport_recycled = 50
 emission_waste_processing = 30
 emission_soil = 10
 
-# --- SIMULATION FUNCTION ---
+# ---------------------------------------------------------
+# SECTION 3: SIMULATION FUNCTION
+# This function:
+#   - Calculates annual material demand and deconstruction outputs
+#   - Estimates recycled vs virgin material flows
+#   - Computes CO₂ emissions from cement, aggregates, transport, waste
+#   - Aggregates results into total CO₂ and a breakdown by source
+# Returns a dictionary with key outputs used for display.
+# ---------------------------------------------------------
 def run_simulation(concrete_recycle, soil_reuse, rca_limit):
     concrete_demand = houses_built_per_year * concrete_per_house
     concrete_deconstruction = houses_demolished_per_year * concrete_per_deconstructed_house
@@ -41,6 +71,7 @@ def run_simulation(concrete_recycle, soil_reuse, rca_limit):
     virgin = concrete_demand - used_rca
     virgin_soil = soil_from_demo - reused_soil
 
+    # Emission calculations
     co2_cement = concrete_demand * cement_content_per_tonne * emission_cement
     co2_aggregate = virgin * emission_aggregate
     co2_transport_virgin = virgin * emission_transport_virgin
@@ -69,7 +100,13 @@ def run_simulation(concrete_recycle, soil_reuse, rca_limit):
         "CO2 Breakdown": co2_breakdown
     }
 
-# --- RUN SIMULATION ---
+# ---------------------------------------------------------
+# SECTION 4: RUNNING A SINGLE SCENARIO
+# When user clicks "Run Simulation":
+#   - Calls the simulation function
+#   - Displays key metrics (CO₂, material flows, savings)
+#   - Plots a bar chart of CO₂ breakdown by source
+# ---------------------------------------------------------
 if st.button("Run Simulation"):
     result = run_simulation(concrete_recycle_percent, soil_reuse_percent, max_rca_permitted)
 
@@ -81,7 +118,7 @@ if st.button("Run Simulation"):
     st.metric("Virgin Soil Used (t)", round(result["Virgin Soil"], 2))
     st.metric("Sand & Gravel Saved (t)", round(result["Sand & Gravel Saved"], 2))
 
-    # CO2 Breakdown Chart
+    # CO₂ Breakdown Bar Chart
     st.subheader("📊 CO₂ Emissions Breakdown")
     co2_df = pd.DataFrame({
         "Source": list(result["CO2 Breakdown"].keys()),
@@ -92,7 +129,12 @@ if st.button("Run Simulation"):
     plt.xticks(rotation=45)
     st.pyplot(fig)
 
-# --- SCENARIO COMPARISON ---
+# ---------------------------------------------------------
+# SECTION 5: SCENARIO COMPARISON
+# Allows side-by-side comparison of two scenarios (A & B).
+# Users adjust recycling, soil reuse, and RCA rates separately.
+# Outputs a table of results + a bar chart for visual comparison.
+# ---------------------------------------------------------
 st.header("Scenario Comparison")
 
 col1, col2 = st.columns(2)
@@ -112,12 +154,14 @@ if st.button("Compare Scenarios"):
     result_a = run_simulation(a_concrete, a_soil, a_rca)
     result_b = run_simulation(b_concrete, b_soil, b_rca)
 
+    # Build comparison DataFrame
     df_compare = pd.DataFrame({
         "Metric": ["Total CO2", "Recycled Concrete", "Virgin Aggregate", "Reused Soil", "Virgin Soil", "Sand & Gravel Saved"],
         "Scenario A": [result_a["Total CO2"], result_a["Recycled Concrete"], result_a["Virgin Aggregate"], result_a["Reused Soil"], result_a["Virgin Soil"], result_a["Sand & Gravel Saved"]],
         "Scenario B": [result_b["Total CO2"], result_b["Recycled Concrete"], result_b["Virgin Aggregate"], result_b["Reused Soil"], result_b["Virgin Soil"], result_b["Sand & Gravel Saved"]]
     })
 
+    # Display results
     st.subheader("Comparison Table")
     st.dataframe(df_compare)
     st.bar_chart(df_compare.set_index("Metric"))
